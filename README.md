@@ -103,18 +103,36 @@ URL base desde el emulador: `http://10.0.2.2:8080/`
 
 ## Cómo ejecutar
 
-La guía paso a paso está en **[docs/GUIA_EJECUCION.md](docs/GUIA_EJECUCION.md)**. En resumen:
+**Requisitos:** Android Studio con un emulador, JDK 21 (sirve el que trae Android Studio) y MySQL 8.
 
-1. **MySQL 8** encendido en `localhost:3306`. La base `induztek_database` y sus tablas se crean solas.
-2. **Backend:**
+1. **MySQL 8** encendido en `localhost:3306` con el usuario `root`. La base `induztek_database` y sus
+   tablas se crean solas al iniciar el backend. Si `root` tiene contraseña, defínela antes del paso 2:
+   ```powershell
+   $env:DB_PASSWORD = "tu-contraseña"
+   ```
+2. **Backend** (queda escuchando en `http://localhost:8080`):
    ```powershell
    cd backend
    .\mvnw.cmd spring-boot:run
    ```
-3. **App:** abrir la carpeta `induzteksolutions` en Android Studio y ejecutar ▶ en un emulador (minSdk 26).
+   Para comprobarlo, abre `http://localhost:8080/api/tecnicos` en el navegador: debe mostrar los técnicos de prueba.
+3. **App:** abrir la carpeta del repositorio en Android Studio y ejecutar ▶ en un emulador (minSdk 26).
+   El emulador llega al backend por `http://10.0.2.2:8080/`.
 4. **Login de prueba:** `tecnico@induztek.cl` / `tecnico123` (también `ana@induztek.cl` / `ana123`).
 
 Sin backend, la app igual funciona: el login usa la copia local y las visitas quedan pendientes de envío.
+
+### Problemas comunes
+
+| Síntoma | Solución |
+|---|---|
+| `Port 8080 was already in use` | Ya hay un backend corriendo: cerrar esa ventana, o buscar el proceso con `Get-NetTCPConnection -LocalPort 8080` y cerrarlo con `Stop-Process -Id <PID>`. |
+| `Communications link failure` al iniciar el backend | MySQL está apagado: encenderlo (paso 1). |
+| `Access denied for user 'root'` | Definir `$env:DB_PASSWORD` antes de iniciar el backend. |
+| La app dice "Modo sin conexión" | Encender el backend. En un **teléfono real**, cambiar `BASE_URL` en `app/build.gradle.kts` por la IP del PC (ej. `http://192.168.1.50:8080/`) y permitir Java en el Firewall. |
+| "Técnicos" muestra *Sin conexión con el servidor* | Esa pantalla trabaja directo contra el backend: encenderlo y tocar **Reintentar**. |
+| No llega la notificación | Se rechazó el permiso: Ajustes → Apps → Induztek → Notificaciones. La sincronización funciona igual. |
+| Un técnico de prueba eliminado reaparece | Es lo esperado: `data.sql` vuelve a cargar los 2 técnicos de prueba al iniciar el backend. |
 
 ## Pruebas
 
@@ -128,8 +146,7 @@ Sin backend, la app igual funciona: el login usa la copia local y las visitas qu
 - Firmar: `.\gradlew.bat assembleRelease` con `keystore/induztek-release.jks` y `keystore.properties`.
   - Ninguno de los dos se sube a Git; el formato está en `keystore.properties.example`.
   - Resultado: `app/build/outputs/apk/release/app-release.apk`.
-- El detalle de Retrofit, las pruebas y la firma está en
-  [docs/ENTREGA_RETROFIT_PRUEBAS_APK.md](docs/ENTREGA_RETROFIT_PRUEBAS_APK.md).
+- Si falta `keystore.properties` o el `.jks`, `assembleRelease` genera un APK sin firmar.
 
 ## Notas
 
